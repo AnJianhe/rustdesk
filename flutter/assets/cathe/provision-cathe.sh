@@ -740,7 +740,7 @@ rent ALL=(root) NOPASSWD: /usr/bin/true
 rent ALL=(root) NOPASSWD: /usr/bin/defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser -string rent
 rent ALL=(root) NOPASSWD: /usr/bin/defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser
 rent ALL=(root) NOPASSWD: /bin/cp * /etc/kcpassword
-rent ALL=(root) NOPASSWD: /usr/sbin/chown root:wheel /etc/kcpassword
+rent ALL=(root) NOPASSWD: /usr/sbin/chown root\:wheel /etc/kcpassword
 rent ALL=(root) NOPASSWD: /bin/chmod 600 /etc/kcpassword
 rent ALL=(root) NOPASSWD: /usr/bin/stat -f * /etc/kcpassword
 EOF
