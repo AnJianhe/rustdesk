@@ -16,6 +16,9 @@
 - 2026-12-22：`.github/workflows/flutter-tag.yml` 为 tag 构建显式授予 `contents: write`，解决 fork 默认只读令牌导致的可复用工作流启动失败（`fed3eacf`）。
 - 2026-12-22：新增仅构建 macOS ARM64 的工作流 `.github/workflows/cathe-macos-arm64.yml`（从上游 `flutter-build.yml` 精简，runner 为 `macos-15`，commit `4df710db`）。GitHub-hosted ARM64 runner 在本次运行中未分配到机器，构建尚未完成，不能当作已验证产物。
 - 2026-12-23：新增桌面主页 CATHE 一键装机入口；将安装器 0.1.1 的脚本、agent/reset 副本、root helper、jq 与许可说明放入 `flutter/assets/cathe/`，并由 `flutter/lib/desktop/widgets/cathe_installer_card.dart` 在用户点击时释放到应用支持目录、通过 Terminal 打开。修改 `flutter/lib/desktop/pages/desktop_home_page.dart` 仅在 macOS 非 outgoing-only 主页显示入口。安装器资源来源为 `https://github.com/AnJianhe/my-website` 的 `d63d5820be8e`。此 UI 尚未经过 Flutter analyze/build 或真机运行验证，当前先记录为开发分支，不发布为成品。
+- 2026-12-23：用 Flutter 3.44.9 的 Dart 分析器检查入口文件，修复两处 `withOpacity` 弃用调用并通过分析（`5e095bde`）；在 `flutter/pubspec.yaml` 增加 `- assets/cathe/`，修复安装器资源未打进 Flutter 资产包的问题（fork `fd62dfda6`，构建镜像 `c2a7b35d`）。
+- 2026-12-23：独立构建镜像 `AnJianhe/cathe-rustdesk-build` 的 GitHub ARM64 runner 运行 `51254628752` 成功，产出 `rustdesk-unsigned-macos-aarch64`。已核对 DMG 内有 11 个 `flutter_assets/assets/cathe/` 文件、Info.plist 为 RustDesk 1.5.5 (73)、主 Mach-O 为 arm64。DMG 31,745,807 bytes，SHA-256 `c5938155c3d8375e262ade1276075ce87e6283bcd7aa8fd6b7fe72b370e7d348`。
+- 2026-12-23：将上述 unsigned 预发布上传至 `https://dl.mycathe.cn/rustdesk/cathe-rental/CATHE-RustDesk-arm64-1.5.5-unsigned.dmg`，并完整下载核对 SHA-256 一致。它是未签名、未公证的预发布，尚未在实体 Mac 上完成启动及远控验收，不应称为正式验收版。构建镜像源码提交 `c2a7b35d` 与本分支 `fd62dfda6` 只有 CI runner 标签不同。
 
 后续每次修改均应在 Git 历史和本节记录修改路径、日期、目的和对应提交；保留原有版权和许可证声明。
 
@@ -37,7 +40,7 @@ RustDesk 桌面 Flutter 客户端还需 Rust、Flutter、vcpkg 和平台依赖�
 
 ## 当前开发分支与验证边界
 
-- `cathe-installer-entry` 上的安装入口和资源尚未完成 Flutter 静态分析、macOS 构建或真机 smoke test。
+- `cathe-installer-entry` 已通过 Dart 静态分析与 GitHub macOS ARM64 构建，但尚未在实体 Mac 上完成启动或远控 smoke test；发布的是 unsigned 预发布。
 - 仓库中 `flutter/lib/generated_bridge.dart`、`src/bridge_generated*.rs` 等文件由构建流程生成，不应手工提交。
 - 现有官网 `CATHE 一键装机` 0.1.1 是独立安装器脚本 App；它尚未内嵌本 fork 的 RustDesk 产物，仍会从官方下载 RustDesk 1.5.5。本分支的安装入口只是源码整合的第一步。
-- 发布前必须从同一 commit 构建并记录 ARM64 产物哈希、签名/公证状态、完整对应源码（含子模块固定 commit 与构建/安装脚本），并通过真机远控验收。
+- 正式发布前仍需补齐签名/公证、实体 Mac 启动与远控验收，以及发布页对未签名预发布的清晰标识和对应源码链接。
