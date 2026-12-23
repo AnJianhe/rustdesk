@@ -278,7 +278,7 @@ preflight() {
 		return 1
 	fi
 	RUSTDESK_APP="${CATHE_APPLICATIONS_DIR:-/Applications}/RustDesk.app"
-	if [[ ! -x "$RUSTDESK_APP/Contents/MacOS/rustdesk" ]] || ! cmp -s "$SCRIPT_DIR/provision-cathe.command" "$RUSTDESK_APP/Contents/Frameworks/App.framework/Resources/flutter_assets/assets/cathe/provision-cathe.command"; then
+	if [[ ! -x "$RUSTDESK_APP/Contents/MacOS/RustDesk" ]] || ! cmp -s "$SCRIPT_DIR/provision-cathe.command" "$RUSTDESK_APP/Contents/Frameworks/App.framework/Resources/flutter_assets/assets/cathe/provision-cathe.command"; then
 		err "请先将当前 CATHE RustDesk 拖入 /Applications 并从那里打开；安装器未报名，也未替换应用。"
 		return 1
 	fi
