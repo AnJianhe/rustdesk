@@ -5,6 +5,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 sed '/^# ---------- 主流程 ----------/,$d' "$base/provision-cathe.command" > "$tmp/functions.sh"
 source "$tmp/functions.sh"
+grep -Fq 'IPC_PATH="${CATHE_IPC_PATH:-/tmp/RustDesk-$(id -u)/ipc}"' "$tmp/functions.sh"
 SCRIPT_DIR="$base"
 uname() { case "$1" in -s) echo Darwin;; -m) echo arm64;; esac; }
 sw_vers() { echo 14.0; }

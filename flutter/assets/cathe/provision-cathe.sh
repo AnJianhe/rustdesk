@@ -298,7 +298,7 @@ preflight() {
 		return 1
 	fi
 	HELPER_DEST="${CATHE_HELPER_DEST:-/usr/local/libexec/cathe-rustdesk-password}"
-	IPC_PATH="${CATHE_IPC_PATH:-/tmp/RustDesk-service/ipc_service}"
+IPC_PATH="${CATHE_IPC_PATH:-/tmp/RustDesk-$(id -u)/ipc}"
 	LAUNCH_AGENTS_DIR="${CATHE_LAUNCH_AGENTS_DIR:-$HOME_DIR/Library/LaunchAgents}"
 	record_pass "preflight" "macOS ${ver} / arm64 / 管理员 ${USER_NAME} / 非 root"
 	return 0
