@@ -538,7 +538,7 @@ print_banner() {
 	printf '%s\n' "模式：$mode_label"
 	printf '%s\n' "租客账户（期望）：$TARGET_USER"
 	if [ -n "$HOME_RESOLVED" ] && [ "$HOME_RESOLVED" != "$HOME_NORM" ]; then
-		printf '%s\n' "主目录：$HOME_NORM（解析为 $HOME_RESOLVED）"
+		printf '%s\n' "主目录：${HOME_NORM}（解析为 ${HOME_RESOLVED}）"
 	else
 		printf '%s\n' "主目录：$HOME_NORM"
 	fi

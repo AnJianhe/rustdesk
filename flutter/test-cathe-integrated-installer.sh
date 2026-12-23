@@ -34,5 +34,7 @@ if install_rustdesk; then
   exit 1
 fi
 [[ "${STATUS_STATES[2]}" == FAILED ]]
+# Bash 3.2 can merge adjacent multibyte bytes into a bare variable name.
+lc_all=C grep -Eq '\$[A-Za-z_][A-Za-z0-9_]*[^ -~]' "$base/provision-cathe.command" && { echo 'ambiguous variable boundary' >&2; exit 1; }
 cmp -s "$base/provision-cathe.command" "$base/provision-cathe.sh"
 echo 'integrated installer tests passed'

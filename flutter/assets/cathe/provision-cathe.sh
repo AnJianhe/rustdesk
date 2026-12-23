@@ -30,8 +30,8 @@ RUSTDESK_URL="https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustd
 RUSTDESK_SHA256="9ba7e31579d205f8e45aa2701f476f0bd42800f816a98167adec51202c98eb0a"
 RENT_AGENT_VERSION="5.4"
 RESET_VERSION="reset-2026-12-22-containers"
-RENT_AGENT_SHA256="f27c8acebb9355ea4b36107cc7d1f9c6f8bf38e058f6389b93f149f7be5935d2"
-RESET_SHA256="eecca08f9662015069cdc9f52a59ab1dff1a4c7982a0545d9fcb940a93f6e3db"
+RENT_AGENT_SHA256="82cdc4d436ab8295125c004ee1b5360030ed8650659c6a28a41bbe6c23ce81e5"
+RESET_SHA256="9f8b45ebd3e33cbc47552f0b388fc8adeacdaf2a74c6fc5c7a0cdb43874839fc"
 HELPER_SHA256="7c1adda01e72b607b36466a8c35efd7d06bdd2d0200fb428fce5b6dc52be4c80"
 JQ_SHA256="0bbe619e663e0de2c550be2fe0d240d076799d6f8a652b70fa04aea8a8362e8a"
 
@@ -125,7 +125,7 @@ record_manual() { record_status "$1" "manual_required" "$2"; MANUAL_COUNT=$((MAN
 record_fail() { record_status "$1" "FAILED" "$2"; FAIL_COUNT=$((FAIL_COUNT + 1)); }
 
 print_summary() {
-	section "结果汇总（$ONECLICK_VERSION）"
+	section "结果汇总（${ONECLICK_VERSION}）"
 	local i
 	if [[ ${#STATUS_NAMES[@]} -eq 0 ]]; then
 		info "（无步骤记录）"
@@ -293,7 +293,7 @@ ensure_jq() {
 	local src dest
 	if command -v jq >/dev/null 2>&1; then
 		JQ_BIN="$(command -v jq)"
-		record_pass "jq" "使用系统 jq（$JQ_BIN）"
+		record_pass "jq" "使用系统 jq（${JQ_BIN}）"
 		return 0
 	fi
 	if ! src="$(find_embedded_file jq-macos-arm64)"; then
@@ -400,12 +400,12 @@ enroll_device() {
 		if [[ "$rc" -ne 0 ]]; then
 			# 安全起见，不打印 curl 配置，也不打印可能含敏感信息的错误正文；只报告退出码。
 			if [[ "$attempt" -lt "$ENROLL_MAX_ATTEMPTS" ]]; then
-				warn "报名请求传输失败（curl exit $rc）；使用同一装机码重试（第 $attempt/$ENROLL_MAX_ATTEMPTS 次）。"
+				warn "报名请求传输失败（curl exit ${rc}）；使用同一装机码重试（第 $attempt/$ENROLL_MAX_ATTEMPTS 次）。"
 				attempt=$((attempt + 1))
 				[[ "$RETRY_DELAY" == "0" ]] || sleep "$RETRY_DELAY"
 				continue
 			fi
-			record_fail "enrollment" "网络请求失败（curl exit $rc，已用同一码重试 $attempt 次）；未写入配置"
+			record_fail "enrollment" "网络请求失败（curl exit ${rc}，已用同一码重试 $attempt 次）；未写入配置"
 			rm -f "$cfg" "$body" "$resp" "$curl_err"
 			return 1
 		fi
@@ -437,7 +437,7 @@ enroll_device() {
 			ENROLL_DELIVERY="$delivery"
 			unset token device_id token_updated delivery ok_msg
 			rm -f "$cfg" "$body" "$resp" "$curl_err"
-			record_pass "enrollment" "报名成功：deviceId=$ENROLLED_DEVICE_ID（token 不显示）"
+			record_pass "enrollment" "报名成功：deviceId=${ENROLLED_DEVICE_ID}（token 不显示）"
 			return 0
 		fi
 
@@ -446,24 +446,24 @@ enroll_device() {
 		case "$code" in
 			429|502|503|504)
 				if [[ "$attempt" -lt "$ENROLL_MAX_ATTEMPTS" ]]; then
-					warn "报名服务暂时不可用（HTTP $code：$err_msg）；使用同一装机码重试（第 $attempt/$ENROLL_MAX_ATTEMPTS 次）。"
+					warn "报名服务暂时不可用（HTTP ${code}：${err_msg}）；使用同一装机码重试（第 $attempt/$ENROLL_MAX_ATTEMPTS 次）。"
 					attempt=$((attempt + 1))
 					[[ "$RETRY_DELAY" == "0" ]] || sleep "$RETRY_DELAY"
 					continue
 				fi
-				record_fail "enrollment" "HTTP $code：$err_msg（已用同一码重试 $attempt 次）；未写入配置"
+				record_fail "enrollment" "HTTP ${code}：${err_msg}（已用同一码重试 $attempt 次）；未写入配置"
 				;;
 			401)
-				record_fail "enrollment" "HTTP 401：装机码不存在或已过期（$err_msg）；未写入配置"
+				record_fail "enrollment" "HTTP 401：装机码不存在或已过期（${err_msg}）；未写入配置"
 				;;
 			409)
-				record_fail "enrollment" "HTTP 409：装机码已被使用，或设备已有活跃订单/SN 绑定冲突（$err_msg）；未写入配置。若此前请求超时，旧码可能已核销，请管理员重新签发新码。"
+				record_fail "enrollment" "HTTP 409：装机码已被使用，或设备已有活跃订单/SN 绑定冲突（${err_msg}）；未写入配置。若此前请求超时，旧码可能已核销，请管理员重新签发新码。"
 				;;
 			400|403|404|405)
-				record_fail "enrollment" "HTTP $code：$err_msg；未写入配置"
+				record_fail "enrollment" "HTTP ${code}：${err_msg}；未写入配置"
 				;;
 			*)
-				record_fail "enrollment" "HTTP $code：$err_msg；未写入配置"
+				record_fail "enrollment" "HTTP ${code}：${err_msg}；未写入配置"
 				;;
 		esac
 		rm -f "$cfg" "$body" "$resp" "$curl_err"
@@ -533,7 +533,7 @@ write_env_file() {
 		env_mode_ok=1
 	fi
 	if [[ "$got_id" != "$id" || "$env_mode_ok" != "1" || "$got_helper" != "$helper" ]]; then
-		record_fail "env" "写入后校验失败（mode=$got_mode）；请检查 $ENV_FILE"
+		record_fail "env" "写入后校验失败（mode=${got_mode}）；请检查 $ENV_FILE"
 		return 1
 	fi
 	if [[ -n "$ENV_BACKUP" ]]; then
@@ -569,12 +569,12 @@ verify_agent_scripts() { # rent_file reset_file source_label
 	fi
 	actual="$(sha256_file "$rf" 2>/dev/null || true)"
 	if [[ "$actual" != "$RENT_AGENT_SHA256" ]]; then
-		err "$src rent-agent.sh SHA-256 校验失败（期望 $RENT_AGENT_SHA256，实际 ${actual:-<无法计算>}）"
+		err "$src rent-agent.sh SHA-256 校验失败（期望 ${RENT_AGENT_SHA256}，实际 ${actual:-<无法计算>}）"
 		return 1
 	fi
 	actual="$(sha256_file "$rs" 2>/dev/null || true)"
 	if [[ "$actual" != "$RESET_SHA256" ]]; then
-		err "$src reset-macos.sh SHA-256 校验失败（期望 $RESET_SHA256，实际 ${actual:-<无法计算>}）"
+		err "$src reset-macos.sh SHA-256 校验失败（期望 ${RESET_SHA256}，实际 ${actual:-<无法计算>}）"
 		return 1
 	fi
 	return 0
@@ -633,10 +633,10 @@ install_agent_scripts() {
 		fi
 	fi
 	if [[ "$modes_ok" != "1" || "$h1" != "$RENT_AGENT_SHA256" || "$h2" != "$RESET_SHA256" ]]; then
-		record_fail "agent_scripts" "安装后校验失败（mode=$m1/$m2）；请检查 ~/.rent-agent"
+		record_fail "agent_scripts" "安装后校验失败（mode=$m1/${m2}）；请检查 ~/.rent-agent"
 		return 1
 	fi
-	record_pass "agent_scripts" "rent-agent.sh v$RENT_AGENT_VERSION / reset-macos.sh ($RESET_VERSION) 已校验并原子安装（$src_label）"
+	record_pass "agent_scripts" "rent-agent.sh v$RENT_AGENT_VERSION / reset-macos.sh ($RESET_VERSION) 已校验并原子安装（${src_label}）"
 	return 0
 }
 
@@ -666,10 +666,10 @@ install_rustdesk() {
 		open -b com.rustdesk.rustdesk >/dev/null 2>&1 || true
 	fi
 	if ! wait_for_ipc; then
-		record_fail "rustdesk" "$RUSTDESK_INSTALL_NOTE，但未发现 IPC：$IPC_PATH（请确认已打开 RustDesk 并授予必要权限）"
+		record_fail "rustdesk" "${RUSTDESK_INSTALL_NOTE}，但未发现 IPC：${IPC_PATH}（请确认已打开 RustDesk 并授予必要权限）"
 		return 1
 	fi
-	record_pass "rustdesk" "$RUSTDESK_INSTALL_NOTE；已检测到 IPC：$IPC_PATH"
+	record_pass "rustdesk" "${RUSTDESK_INSTALL_NOTE}；已检测到 IPC：$IPC_PATH"
 	return 0
 }
 
@@ -710,7 +710,7 @@ helper_install() {
 	else
 		owner_mode="$(sudo stat -f '%Su:%Sg:%Sp' "$dest" 2>/dev/null || true)"
 		if [[ "$owner_mode" != "root:wheel:-rwsr-xr-x" ]]; then
-			record_fail "helper" "helper 属主/权限校验失败（$owner_mode，期望 root:wheel:-rwsr-xr-x）"
+			record_fail "helper" "helper 属主/权限校验失败（${owner_mode}，期望 root:wheel:-rwsr-xr-x）"
 			return 1
 		fi
 	fi
@@ -745,7 +745,7 @@ helper_install() {
 		record_fail "helper" "helper 已安装，但普通用户自检未输出恰好 Done!（实际：${shown:-<空>}）；请确认 RustDesk 空闲/新机且已启动"
 		return 1
 	fi
-	record_pass "helper" "root:wheel 4755 helper 已安装到 $dest；普通用户 pipe 随机密码自检输出 Done!"
+	record_pass "helper" "root:wheel 4755 helper 已安装到 ${dest}；普通用户 pipe 随机密码自检输出 Done!"
 	return 0
 }
 
@@ -847,15 +847,15 @@ install_launch_agent() {
 	launchctl bootout "$domain" "$target" >/dev/null 2>&1 || true
 	launchctl enable "$domain/$label" >/dev/null 2>&1 || true
 	if ! launchctl bootstrap "$domain" "$target" >/dev/null 2>&1; then
-		record_fail "launch_agent" "launchctl bootstrap 失败（label=$label）；plist 已写入 $target"
+		record_fail "launch_agent" "launchctl bootstrap 失败（label=${label}）；plist 已写入 $target"
 		return 1
 	fi
 	launchctl kickstart -k "$domain/$label" >/dev/null 2>&1 || true
 	if ! launchctl print "$domain/$label" >/dev/null 2>&1; then
-		record_fail "launch_agent" "launchctl print 未找到 $label；服务可能未加载"
+		record_fail "launch_agent" "launchctl print 未找到 ${label}；服务可能未加载"
 		return 1
 	fi
-	record_pass "launch_agent" "已安装并重载固定服务 $label（plist：$target；未重启机器）"
+	record_pass "launch_agent" "已安装并重载固定服务 ${label}（plist：${target}；未重启机器）"
 	return 0
 }
 
@@ -915,7 +915,7 @@ handle_admin_password() {
 				record_manual "admin_password" "已交互调用官方 sysadminctl（密码由操作者在系统提示中输入，未记录）；值是否为 123456 未自动核验，请用新密码验证 sudo/登录。"
 			else
 				rc=$?
-				record_manual "admin_password" "sysadminctl 交互调用失败（exit $rc）；未修改或未确认成功，请人工在系统设置设置初始密码 123456。"
+				record_manual "admin_password" "sysadminctl 交互调用失败（exit ${rc}）；未修改或未确认成功，请人工在系统设置设置初始密码 123456。"
 			fi
 			;;
 		*)
@@ -929,7 +929,7 @@ handle_admin_password() {
 # Terminal-launched copies have reached this line without the top-level value;
 # re-assert it here so strict mode cannot stop the installer before preflight.
 ONECLICK_VERSION="${ONECLICK_VERSION:-0.1.1}"
-section "CATHE 一键装机 $ONECLICK_VERSION（macOS arm64）"
+section "CATHE 一键装机 ${ONECLICK_VERSION}（macOS arm64）"
 say "仅执行报名、agent/RustDesk/helper/LaunchAgent 安装；不执行 reset/wipe、不触发交付/换码、不重启机器。"
 say "提示：请把一次性装机码当作密码；输入时不回显、不写 shell 历史。"
 say ""
@@ -953,12 +953,12 @@ if ! read_hardware_identity; then
 fi
 say "  IOPlatformSerialNumber : $SERIAL"
 if [[ "$SERIAL_NORMALIZED" != "$SERIAL" ]]; then
-	say "  服务端将按规则规范化  : $SERIAL_NORMALIZED（最终以服务端为准；发送原始 SN）"
+	say "  服务端将按规则规范化  : ${SERIAL_NORMALIZED}（最终以服务端为准；发送原始 SN）"
 else
-	say "  服务端规范化结果预览  : $SERIAL_NORMALIZED（最终以服务端为准）"
+	say "  服务端规范化结果预览  : ${SERIAL_NORMALIZED}（最终以服务端为准）"
 fi
 [[ -n "$MODEL" ]] && say "  机型                    : $MODEL"
-[[ -n "$HW_UUID" ]] && say "  硬件 UUID               : $HW_UUID（报名只上传哈希）"
+[[ -n "$HW_UUID" ]] && say "  硬件 UUID               : ${HW_UUID}（报名只上传哈希）"
 
 if [[ "$ASSUME_YES" == "1" ]]; then
 	say "  已通过 --yes / CATHE_ASSUME_YES=1 确认本机序列号（开发/自动化）。"
@@ -1023,7 +1023,7 @@ if ! enroll_device; then
 	exit 4
 fi
 ENROLL_CODE=""
-say "  deviceId: $ENROLLED_DEVICE_ID；tokenUpdated=$ENROLL_TOKEN_UPDATED；credentialDelivery=$ENROLL_DELIVERY"
+say "  deviceId: ${ENROLLED_DEVICE_ID}；tokenUpdated=${ENROLL_TOKEN_UPDATED}；credentialDelivery=$ENROLL_DELIVERY"
 say "  设备 token 已收到但不会显示；接下来才原子写入 env。"
 
 # 报名已成功，旧 token 在服务端可能已轮换；立即备份并原子落盘新 env。
