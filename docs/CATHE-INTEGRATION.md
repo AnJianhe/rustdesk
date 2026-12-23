@@ -1,6 +1,6 @@
 # CATHE RENTAL × RustDesk 集成
 
-本分支是 CATHE RENTAL 的开发分支，不是上游官方版本，也不是已经发布的产品。
+本分支是 CATHE RENTAL 的开发分支，不是上游官方版本。2026-12-23 的 ARM64 预发布已通过构建、签名和 Mac602 启动/安装器预检验证，但仍不是 Apple 公证的正式交付版。
 
 ## 上游来源
 
@@ -11,6 +11,8 @@
 
 ## 修改记录
 
+- 2026-12-23：提交 `6ed476f7` 的 GitHub ARM64 构建运行 `51291293016` 成功；产物 DMG 31,720,539 bytes，SHA-256 `6425ef7f4a59995e86074b746ae535080ed83c0f45e46371f32918d1bf711cd0`，为 ad-hoc 签名预发布（无 Developer ID、未公证）。Mac602 实际安装并启动该产物后显示 CATHE 入口；点击后 Terminal 显示安装器标题、读取硬件身份并停在 SN 确认 `[y/N]`，不再出现变量名错误。未确认 SN、未输入装机码、未报名、未修改订单或管理员密码。公开下载路径已由故障旧包切换到此 CI 产物，完整下载哈希一致。
+- 2026-12-23：同一源码 `6ed476f7` 也在 Mac602（macOS 27.3、Xcode 27.3、Flutter 3.44.9、Rust 1.81.0）本机构建成功并复测入口通过。为兼容 Xcode 27.3 的最低部署版本限制，该次本机构建临时把 Pods targets 的 `MACOSX_DEPLOYMENT_TARGET` 提升到 12.3；这项环境侧调整不包含在已发布的 CI 产物中。本地完整 RustDesk/Flutter 构建、ad-hoc `codesign --verify --deep --strict` 与安装后的预检均通过。本次测试应用与临时挂载已卸载清理，Mac602 的构建工具链保留。
 - 2026-12-23：修复集成安装器可能将自身替换为官方 RustDesk 的问题；在报名之前核对应用内安装器资源，每次启动使用独立释放目录，打包前对应用作 ad-hoc 重签名和严格校验。源码提交与构建运行以 `AnJianhe/cathe-rustdesk-build` 的相应发布记录为准；此前 Terminal 未绑定变量报错已在 Mac602 的真实 Bash 3.2 PTY 中定位为多字节标点被并入变量名，随后为所有同类展开加花括号并在 PTY 中复测进入预检。
 - 2026-12-23：关于页源码链接修正为实际公开构建仓库，第三方说明明确区分集成版与原独立安装器。具体版本需以发布记录标注的构建提交为准。
 - 2026-12-23：Mac602 的新 ARM64 CI 候选 DMG 通过 `codesign --verify --deep --strict`，可安装并显示主页 CATHE 卡片；按钮释放目录使用独立子目录，但真实 Terminal 暴露 Bash 3.2 相邻全角字节导致的变量名错误，证明该候选不能作为可交付安装包。
@@ -43,7 +45,8 @@ RustDesk 桌面 Flutter 客户端还需 Rust、Flutter、vcpkg 和平台依赖�
 
 ## 当前开发分支与验证边界
 
-- `cathe-installer-entry` 已通过 Dart 静态分析与 GitHub macOS ARM64 构建，但尚未在实体 Mac 上完成启动或远控 smoke test；发布的是 unsigned 预发布。
+- `6ed476f7` 的 GitHub macOS ARM64 构建成功，实机已验证生成有效 ad-hoc 签名、启动、CATHE 入口和 Terminal 预检；**未完成完整报名、token/env、helper、LaunchAgent、UU 或远控链路验收**。发布物是 ad-hoc 预发布，不可写成 Apple 公证版。旧包的签名无效、Bash 3.2 变量名问题均已修复并被新 CI 包替代，旧下载记录仅作追溯。
 - 仓库中 `flutter/lib/generated_bridge.dart`、`src/bridge_generated*.rs` 等文件由构建流程生成，不应手工提交。
-- 现有官网 `CATHE 一键装机` 0.1.1 是独立安装器脚本 App；它尚未内嵌本 fork 的 RustDesk 产物，仍会从官方下载 RustDesk 1.5.5。本分支的安装入口只是源码整合的第一步。
-- 正式发布前仍需补齐签名/公证、实体 Mac 启动与远控验收，以及发布页对未签名预发布的清晰标识和对应源码链接。
+- 官网独立的 `CATHE 一键装机` 0.1.1 与集成版内嵌安装副本不同：集成版预检要求当前 CATHE RustDesk 已在 `/Applications` 且资源匹配，然后保留应用，不下载/替换成官方 RustDesk。独立安装器的原始构建和下载官方 RustDesk 的说明仅属历史背景。
+- 当前安装器仍只读检测 UU Remote，不自动安装/登录 UU（需要人工图形界面操作，可能涉及验证码/2FA）；管理员初始密码也没有自动设置成功并验证的实机记录。完整报名到交付链路、租客登录与远控验收仍待完成；需有有效测试装机码和备份/可重装前提，生产订单不应作为试跑对象。
+- 发布前仍需 Developer ID 签名与公证、完整实机功能验收、进一步核对 AGPL-3.0 分发义务；发布页/Release 须保留 ad-hoc 预发布标识、准确源码提交和已知限制。
