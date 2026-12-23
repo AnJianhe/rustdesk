@@ -43,6 +43,8 @@ RESOURCE_DIR="$SCRIPT_DIR"
 ASSUME_YES="${CATHE_ASSUME_YES:-0}"
 OFFLINE="${CATHE_OFFLINE:-0}"
 NEW_MACHINE="${CATHE_NEW_MACHINE:-0}"
+TENANT_AUTOLOGIN="${CATHE_TENANT_AUTOLOGIN:-0}"
+TENANT_PASSWORD="${CATHE_TENANT_PASSWORD:-}"
 TEST_MODE="${CATHE_TEST_MODE:-0}"
 WINDOWS_FS_TEST="${CATHE_TEST_ALLOW_WINDOWS_FS:-0}"
 ENROLL_MAX_ATTEMPTS="${CATHE_ENROLL_MAX_ATTEMPTS:-3}"
@@ -88,7 +90,9 @@ CATHE 一键装机（macOS arm64，MVP 0.1.1）
   CATHE_ENROLL_CODE    一次性装机码（不会写日志；建议只在自动化测试中使用）
   CATHE_ASSUME_YES=1   等同于 --yes
   CATHE_OFFLINE=1      等同于 --offline
-  CATHE_NEW_MACHINE=1  等同于 --new-machine
+CATHE_NEW_MACHINE=1  等同于 --new-machine
+CATHE_TENANT_AUTOLOGIN=1  显式启用租客自动登录/交付收尾，并安装仅授予固定命令的受限 sudoers
+CATHE_TENANT_PASSWORD     仅配合 CATHE_TENANT_AUTOLOGIN=1：租客账户密码（只写 0600 env，不打印）
 
 本脚本不会自动执行 reset/wipe、交付、换码或重启；不会绕过 UU 验证码/2FA 或 TCC。
 EOF
@@ -104,6 +108,15 @@ while [[ $# -gt 0 ]]; do
 	esac
 	shift
 done
+
+if [[ "$TENANT_AUTOLOGIN" != "0" && "$TENANT_AUTOLOGIN" != "1" ]]; then
+	err "CATHE_TENANT_AUTOLOGIN 只能是 0 或 1"
+	exit 64
+fi
+if [[ "$TENANT_AUTOLOGIN" == "1" && ! "$TENANT_PASSWORD" =~ ^[A-Za-z0-9._-]{1,128}$ ]]; then
+	err "启用自动登录时必须设置 CATHE_TENANT_PASSWORD（仅允许字母、数字和 ._-）"
+	exit 64
+fi
 
 # ---------- 输出 / 状态 ----------
 if [[ -t 1 ]]; then
@@ -501,16 +514,29 @@ write_env_file() {
 	# 保留所有非受管设置/注释；丢弃旧受管 key（含旧 REMOTE_PROVIDER=uu），最后追加新块。
 	{
 		if [[ -n "$old" ]]; then
-			awk '
-				/^[[:space:]]*(export[[:space:]]+)?(RENT_DEVICE_ID|RENT_DEVICE_TOKEN|RENT_API_BASE|RUSTDESK_ADMIN_HELPER|REMOTE_PROVIDER)=/ { next }
-				{ print }
-			' "$old"
+			if [[ "$TENANT_AUTOLOGIN" == "1" ]]; then
+				awk '
+					/^[[:space:]]*(export[[:space:]]+)?(RENT_DEVICE_ID|RENT_DEVICE_TOKEN|RENT_API_BASE|RUSTDESK_ADMIN_HELPER|REMOTE_PROVIDER|RESET_HANDOVER|RESET_AUTOLOGIN|RESET_TARGET_USER|RESET_TARGET_PASSWORD)=/ { next }
+					{ print }
+				' "$old"
+			else
+				awk '
+					/^[[:space:]]*(export[[:space:]]+)?(RENT_DEVICE_ID|RENT_DEVICE_TOKEN|RENT_API_BASE|RUSTDESK_ADMIN_HELPER|REMOTE_PROVIDER)=/ { next }
+					{ print }
+				' "$old"
+			fi
 		fi
 		printf '\n# --- CATHE 一键装机 managed block (v%s) ---\n' "$ONECLICK_VERSION"
 		printf 'RENT_DEVICE_ID=%s\n' "$id"
 		printf 'RENT_DEVICE_TOKEN=%s\n' "$tok"
 		printf 'RENT_API_BASE=%s\n' "$base"
 		printf 'RUSTDESK_ADMIN_HELPER=%s\n' "$helper"
+		if [[ "$TENANT_AUTOLOGIN" == "1" ]]; then
+			printf 'RESET_HANDOVER=1\n'
+			printf 'RESET_AUTOLOGIN=1\n'
+			printf 'RESET_TARGET_USER=rent\n'
+			printf 'RESET_TARGET_PASSWORD=%s\n' "$TENANT_PASSWORD"
+		fi
 	} > "$tmp"
 	if [[ ! -s "$tmp" ]]; then
 		rm -f "$tmp"
@@ -693,6 +719,44 @@ install_handover_script() {
 		return 1
 	fi
 	record_pass "handover_script" "handover-macos.sh ($HANDOVER_VERSION) 已校验并原子安装（${src_label}）；是否启用自动登录由 RESET_AUTOLOGIN=1 等显式配置控制"
+	return 0
+}
+
+install_handover_authorization() {
+	local tmp="/etc/sudoers.d/cathe-rentagent-handover"
+	if [[ "$TENANT_AUTOLOGIN" != "1" ]]; then
+		record_pass "handover_auth" "租客自动登录未显式启用（CATHE_TENANT_AUTOLOGIN≠1）；未修改 sudoers"
+		return 0
+	fi
+	if [[ "$TEST_MODE" == "1" ]]; then
+		record_pass "handover_auth" "测试模式：跳过安装受限 handover sudoers"
+		return 0
+	fi
+	local staged="$WORK_DIR/cathe-rentagent-handover.sudoers"
+	cat > "$staged" <<'EOF'
+# CATHE installer: fixed-command permissions for handover-macos.sh only.
+Defaults:rent !requiretty
+rent ALL=(root) NOPASSWD: /usr/bin/true
+rent ALL=(root) NOPASSWD: /usr/bin/defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser -string rent
+rent ALL=(root) NOPASSWD: /usr/bin/defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser
+rent ALL=(root) NOPASSWD: /bin/cp * /etc/kcpassword
+rent ALL=(root) NOPASSWD: /usr/sbin/chown root:wheel /etc/kcpassword
+rent ALL=(root) NOPASSWD: /bin/chmod 600 /etc/kcpassword
+rent ALL=(root) NOPASSWD: /usr/bin/stat -f * /etc/kcpassword
+EOF
+	if ! sudo /usr/sbin/visudo -cf "$staged" >/dev/null 2>&1; then
+		record_fail "handover_auth" "受限 handover sudoers 语法校验失败；未安装"
+		return 1
+	fi
+	if ! sudo /usr/bin/install -o root -g wheel -m 0440 "$staged" "$tmp"; then
+		record_fail "handover_auth" "安装受限 handover sudoers 失败"
+		return 1
+	fi
+	if ! sudo -n /usr/bin/true; then
+		record_fail "handover_auth" "受限 sudoers 安装后 sudo -n 自检失败"
+		return 1
+	fi
+	record_pass "handover_auth" "已安装仅限 handover 固定命令的受限 sudoers；未授予 shell、任意文件或任意命令权限"
 	return 0
 }
 
@@ -1106,6 +1170,9 @@ if helper_install; then HELPER_OK=1; fi
 
 section "8) UU Remote 检测（只读；不绕过验证码/2FA）"
 check_uu
+
+HANDOVER_AUTH_OK=0
+if install_handover_authorization; then HANDOVER_AUTH_OK=1; fi
 
 section "9) 安装/重载 LaunchAgent"
 if [[ "$SCRIPTS_OK" != "1" ]]; then

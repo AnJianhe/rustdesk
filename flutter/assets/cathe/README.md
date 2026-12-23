@@ -8,6 +8,8 @@
 
 集成版现额外内嵌并安装 `handover-macos.sh`（`handover-2026-12-15`，SHA-256 `b408e783560cea69013ff5906ed85b02dbbed30d0bc4c6f2bfd4beb67603ff4e`）。它只是交付收尾工具：默认 dry-run，安装脚本不会自动开启自动登录或重启；只有运维在 `rent-agent.env`/环境中显式配置 `RESET_HANDOVER=1`、`RESET_AUTOLOGIN=1` 和 `RESET_TARGET_PASSWORD` 等开关后才可能执行。FileVault 开启或状态未知时不会写自动登录配置，也绝不自动关闭 FileVault；仍需人工验收 TCC 与自动登录是否生效。
 
+安装时的显式自动登录入口：环境变量 `CATHE_TENANT_AUTOLOGIN=1` 且 `CATHE_TENANT_PASSWORD=<租客密码>`（仅允许字母、数字和 `. _ -`）。此时安装器才把 `RESET_HANDOVER=1`、`RESET_AUTOLOGIN=1`、`RESET_TARGET_USER=rent`、`RESET_TARGET_PASSWORD` 写入 0600 的 `rent-agent.env`，并安装 `/etc/sudoers.d/cathe-rentagent-handover`，仅允许 `rent` 账号免密执行 handover 的固定命令（`/usr/bin/true`、写/读 `autoLoginUser`、更新 `/etc/kcpassword` 与权限）。不设置该环境变量时不改 sudoers，也不开启自动登录；该功能尚待真实验收。
+
 ## 入口与产物
 
 | 路径 | 用途 |

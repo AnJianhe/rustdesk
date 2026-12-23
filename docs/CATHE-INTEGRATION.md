@@ -11,6 +11,7 @@
 
 ## 修改记录
 
+- 2026-12-23：安装器新增显式自动登录入口：仅当 `CATHE_TENANT_AUTOLOGIN=1` 且提供格式合法的 `CATHE_TENANT_PASSWORD` 时，才把 handover 收尾/自动登录开关与密码写入 0600 env，并安装只允许 `rent` 执行 handover 固定命令的受限 `/etc/sudoers.d/cathe-rentagent-handover`；不授予任意 shell/文件权限，默认不修改 sudoers。重复运行且未启用时保留旧 env 设置。本地 `bash -n` 和隔离回归通过；仍待 Mac602 新构建、真机授权及自动登录重启验收，尚未发布包含此选项的包。
 - 2026-12-23：随包加入已有 `handover-macos.sh`（`handover-2026-12-15`，SHA-256 `b408e783560cea69013ff5906ed85b02dbbed30d0bc4c6f2bfd4beb67603ff4e`），集成安装器把它与 `rent-agent.sh`、`reset-macos.sh` 一样校验后原子安装到 `~/.rent-agent/`，Flutter 入口同时释放并设置可执行位。默认仍是 dry-run，自动登录/重启必须由运维显式 opt-in；脚本不会自动关闭 FileVault。该变更已过本地检查，尚待重新打包及真机验收，当前已发布 DMG 对应旧提交 `6ed476f7`。
 - 2026-12-23：提交 `6ed476f7` 的 GitHub ARM64 构建运行 `51291293016` 成功；产物 DMG 31,720,539 bytes，SHA-256 `6425ef7f4a59995e86074b746ae535080ed83c0f45e46371f32918d1bf711cd0`，为 ad-hoc 签名预发布（无 Developer ID、未公证）。Mac602 实际安装并启动该产物后显示 CATHE 入口；点击后 Terminal 显示安装器标题、读取硬件身份并停在 SN 确认 `[y/N]`，不再出现变量名错误。未确认 SN、未输入装机码、未报名、未修改订单或管理员密码。公开下载路径已由故障旧包切换到此 CI 产物，完整下载哈希一致。
 - 2026-12-23：同一源码 `6ed476f7` 也在 Mac602（macOS 27.3、Xcode 27.3、Flutter 3.44.9、Rust 1.81.0）本机构建成功并复测入口通过。为兼容 Xcode 27.3 的最低部署版本限制，该次本机构建临时把 Pods targets 的 `MACOSX_DEPLOYMENT_TARGET` 提升到 12.3；这项环境侧调整不包含在已发布的 CI 产物中。本地完整 RustDesk/Flutter 构建、ad-hoc `codesign --verify --deep --strict` 与安装后的预检均通过。本次测试应用与临时挂载已卸载清理，Mac602 的构建工具链保留。
