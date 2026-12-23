@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 const _catheInstallerVersion = '0.1.1';
 const _catheInstallerAssets = <String>[
   'com.cathe.rentagent.plist',
+  'handover-macos.sh',
   'jq-LICENSE.txt',
   'jq-macos-arm64',
   'provision-cathe.command',
@@ -21,6 +22,7 @@ const _catheExecutableAssets = <String>{
   'jq-macos-arm64',
   'provision-cathe.command',
   'provision-cathe.sh',
+  'handover-macos.sh',
   'rent-agent.sh',
   'reset-macos.sh',
   'rustdesk-password-helper',

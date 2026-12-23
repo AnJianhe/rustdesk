@@ -32,6 +32,8 @@ RENT_AGENT_VERSION="5.4"
 RESET_VERSION="reset-2026-12-22-containers"
 RENT_AGENT_SHA256="82cdc4d436ab8295125c004ee1b5360030ed8650659c6a28a41bbe6c23ce81e5"
 RESET_SHA256="9f8b45ebd3e33cbc47552f0b388fc8adeacdaf2a74c6fc5c7a0cdb43874839fc"
+HANDOVER_VERSION="handover-2026-12-15"
+HANDOVER_SHA256="b408e783560cea69013ff5906ed85b02dbbed30d0bc4c6f2bfd4beb67603ff4e"
 HELPER_SHA256="7c1adda01e72b607b36466a8c35efd7d06bdd2d0200fb428fce5b6dc52be4c80"
 JQ_SHA256="0bbe619e663e0de2c550be2fe0d240d076799d6f8a652b70fa04aea8a8362e8a"
 
@@ -640,6 +642,60 @@ install_agent_scripts() {
 	return 0
 }
 
+verify_handover_script() { # handover_file source_label
+	local hf="$1" src="$2" actual
+	if ! bash -n "$hf"; then
+		err "$src handover-macos.sh 未通过 bash -n"
+		return 1
+	fi
+	if ! grep -q "^HANDOVER_VERSION=\"$HANDOVER_VERSION\"$" "$hf"; then
+		err "$src handover-macos.sh 版本不是 $HANDOVER_VERSION"
+		return 1
+	fi
+	actual="$(sha256_file "$hf" 2>/dev/null || true)"
+	if [[ "$actual" != "$HANDOVER_SHA256" ]]; then
+		err "$src handover-macos.sh SHA-256 校验失败（期望 ${HANDOVER_SHA256}，实际 ${actual:-<无法计算>}）"
+		return 1
+	fi
+	return 0
+}
+
+install_handover_script() {
+	local rent_dir="$HOME_DIR/.rent-agent" hf src_label embedded_hf mode hash
+	hf="$WORK_DIR/handover-macos.download.sh"
+	rm -f "$hf"
+	if [[ "$OFFLINE" == "1" ]]; then
+		if ! embedded_hf="$(find_embedded_file handover-macos.sh)"; then
+			record_fail "handover_script" "离线模式找不到内嵌 handover-macos.sh"
+			return 1
+		fi
+		cp "$embedded_hf" "$hf" || { record_fail "handover_script" "无法读取内嵌 handover-macos.sh"; return 1; }
+		src_label="内嵌副本"
+	else
+		src_label="在线下载"
+		if ! curl -q -fsSL --connect-timeout 10 --max-time 60 --retry 2 --retry-delay 2 "$AGENT_BASE/handover-macos.sh" -o "$hf" 2>"$WORK_DIR/handover-curl.err"; then
+			record_fail "handover_script" "下载 handover-macos.sh 失败；未替换现有脚本"
+			return 1
+		fi
+	fi
+	if ! verify_handover_script "$hf" "$src_label"; then
+		record_fail "handover_script" "handover 脚本校验失败；未替换现有脚本"
+		return 1
+	fi
+	if ! atomic_install "$hf" "$rent_dir/handover-macos.sh" 0700; then
+		record_fail "handover_script" "原子安装 handover-macos.sh 失败"
+		return 1
+	fi
+	mode="$(file_mode "$rent_dir/handover-macos.sh")"
+	hash="$(sha256_file "$rent_dir/handover-macos.sh" 2>/dev/null || true)"
+	if [[ "$hash" != "$HANDOVER_SHA256" ]] || { [[ "$mode" != "700" ]] && ! [[ "$WINDOWS_FS_TEST" == "1" && ( "$mode" == "644" || "$mode" == "666" ) ]]; }; then
+		record_fail "handover_script" "安装后校验失败（mode=${mode}）；请检查 ~/.rent-agent/handover-macos.sh"
+		return 1
+	fi
+	record_pass "handover_script" "handover-macos.sh ($HANDOVER_VERSION) 已校验并原子安装（${src_label}）；是否启用自动登录由 RESET_AUTOLOGIN=1 等显式配置控制"
+	return 0
+}
+
 # ---------- RustDesk ----------
 rustdesk_installed_version() {
 	defaults read "$RUSTDESK_APP/Contents/Info" CFBundleShortVersionString 2>/dev/null | tr -d '\r\n' | head -n 1
@@ -1037,6 +1093,8 @@ unset ENROLL_TOKEN
 section "5) 安装/更新 rent-agent.sh 与 reset-macos.sh"
 SCRIPTS_OK=0
 if install_agent_scripts; then SCRIPTS_OK=1; fi
+HANDOVER_OK=0
+if install_handover_script; then HANDOVER_OK=1; fi
 
 section "6) 验证已安装的 CATHE RustDesk 和 IPC"
 RUSTDESK_OK=0

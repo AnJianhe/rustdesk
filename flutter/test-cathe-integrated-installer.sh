@@ -22,6 +22,14 @@ if preflight; then
 fi
 cp "$base/provision-cathe.command" "$app/Contents/Frameworks/App.framework/Resources/flutter_assets/assets/cathe/provision-cathe.command"
 preflight
+verify_handover_script "$base/handover-macos.sh" "内嵌副本"
+cp "$base/handover-macos.sh" "$tmp/tampered-handover.sh"
+printf '\n# tampered\n' >> "$tmp/tampered-handover.sh"
+if verify_handover_script "$tmp/tampered-handover.sh" "篡改测试" >/dev/null 2>&1; then
+  echo 'tampered handover script must fail checksum verification' >&2
+  exit 1
+fi
+grep -Fq "'handover-macos.sh'" "$(dirname "$0")/lib/desktop/widgets/cathe_installer_card.dart"
 open() { return 0; }
 wait_for_ipc() { return 0; }
 RUSTDESK_APP="$tmp/Applications/RustDesk.app"
