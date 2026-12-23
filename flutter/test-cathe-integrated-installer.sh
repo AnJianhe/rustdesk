@@ -14,8 +14,8 @@ CATHE_APPLICATIONS_DIR="$tmp/Applications"
 HOME="$tmp/home"
 app="$CATHE_APPLICATIONS_DIR/RustDesk.app"
 mkdir -p "$HOME" "$app/Contents/MacOS" "$app/Contents/Frameworks/App.framework/Resources/flutter_assets/assets/cathe"
-printf '#!/bin/sh\nexit 0\n' > "$app/Contents/MacOS/rustdesk"
-chmod +x "$app/Contents/MacOS/rustdesk"
+printf '#!/bin/sh\nexit 0\n' > "$app/Contents/MacOS/RustDesk"
+chmod +x "$app/Contents/MacOS/RustDesk"
 if preflight; then
   echo 'missing integrated app asset must fail preflight' >&2
   exit 1
