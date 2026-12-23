@@ -1,0 +1,38 @@
+#!/bin/bash
+set -eu
+base="$(cd "$(dirname "$0")/assets/cathe" && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+sed '/^# ---------- 主流程 ----------/,$d' "$base/provision-cathe.command" > "$tmp/functions.sh"
+source "$tmp/functions.sh"
+SCRIPT_DIR="$base"
+uname() { case "$1" in -s) echo Darwin;; -m) echo arm64;; esac; }
+sw_vers() { echo 14.0; }
+id() { case "$1" in -un) echo tester;; -u) echo 501;; -Gn) echo admin;; esac; }
+ioreg() { :; }
+CATHE_APPLICATIONS_DIR="$tmp/Applications"
+HOME="$tmp/home"
+app="$CATHE_APPLICATIONS_DIR/RustDesk.app"
+mkdir -p "$HOME" "$app/Contents/MacOS" "$app/Contents/Frameworks/App.framework/Resources/flutter_assets/assets/cathe"
+printf '#!/bin/sh\nexit 0\n' > "$app/Contents/MacOS/rustdesk"
+chmod +x "$app/Contents/MacOS/rustdesk"
+if preflight; then
+  echo 'missing integrated app asset must fail preflight' >&2
+  exit 1
+fi
+cp "$base/provision-cathe.command" "$app/Contents/Frameworks/App.framework/Resources/flutter_assets/assets/cathe/provision-cathe.command"
+preflight
+open() { return 0; }
+wait_for_ipc() { return 0; }
+RUSTDESK_APP="$tmp/Applications/RustDesk.app"
+install_rustdesk
+[[ "${STATUS_STATES[1]}" == passed ]]
+[[ "${STATUS_NOTES[1]}" == *"不下载或替换应用"* ]]
+wait_for_ipc() { return 1; }
+if install_rustdesk; then
+  echo 'missing IPC must fail' >&2
+  exit 1
+fi
+[[ "${STATUS_STATES[2]}" == FAILED ]]
+cmp -s "$base/provision-cathe.command" "$base/provision-cathe.sh"
+echo 'integrated installer tests passed'
