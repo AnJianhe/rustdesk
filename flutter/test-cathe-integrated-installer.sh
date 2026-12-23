@@ -45,4 +45,17 @@ fi
 # Bash 3.2 can merge adjacent multibyte bytes into a bare variable name.
 lc_all=C grep -Eq '\$[A-Za-z_][A-Za-z0-9_]*[^ -~]' "$base/provision-cathe.command" && { echo 'ambiguous variable boundary' >&2; exit 1; }
 cmp -s "$base/provision-cathe.command" "$base/provision-cathe.sh"
+HOME_DIR="$tmp/env-home"
+mkdir -p "$HOME_DIR"
+ENROLLED_DEVICE_ID="test-device"
+ENROLL_TOKEN="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+TENANT_AUTOLOGIN=1
+TENANT_PASSWORD="tenant-test-password"
+WINDOWS_FS_TEST=1
+write_env_file >/dev/null
+grep -Fqx 'RESET_HANDOVER=1' "$HOME_DIR/.rent-agent/rent-agent.env"
+grep -Fqx 'RESET_AUTOLOGIN=1' "$HOME_DIR/.rent-agent/rent-agent.env"
+grep -Fqx 'RESET_TARGET_USER=rent' "$HOME_DIR/.rent-agent/rent-agent.env"
+grep -Fqx 'RESET_TARGET_PASSWORD=tenant-test-password' "$HOME_DIR/.rent-agent/rent-agent.env"
+grep -Fq 'cathe-rentagent-handover' "$base/provision-cathe.command"
 echo 'integrated installer tests passed'
