@@ -46,9 +46,10 @@ class _CatheInstallerCardState extends State<CatheInstallerCard> {
     });
     try {
       final support = await getApplicationSupportDirectory();
-      final directory =
+      final parent =
           Directory('${support.path}/cathe-installer/$_catheInstallerVersion');
-      await directory.create(recursive: true);
+      await parent.create(recursive: true);
+      final directory = await parent.createTemp('launch-');
       final assets = <String>{
         ..._catheInstallerAssets,
         'provision-cathe.sh',

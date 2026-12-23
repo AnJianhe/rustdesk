@@ -278,6 +278,10 @@ preflight() {
 		return 1
 	fi
 	RUSTDESK_APP="${CATHE_APPLICATIONS_DIR:-/Applications}/RustDesk.app"
+	if [[ ! -x "$RUSTDESK_APP/Contents/MacOS/rustdesk" ]] || ! cmp -s "$SCRIPT_DIR/provision-cathe.command" "$RUSTDESK_APP/Contents/Frameworks/App.framework/Resources/flutter_assets/assets/cathe/provision-cathe.command"; then
+		err "请先将当前 CATHE RustDesk 拖入 /Applications 并从那里打开；安装器未报名，也未替换应用。"
+		return 1
+	fi
 	HELPER_DEST="${CATHE_HELPER_DEST:-/usr/local/libexec/cathe-rustdesk-password}"
 	IPC_PATH="${CATHE_IPC_PATH:-/tmp/RustDesk-service/ipc_service}"
 	LAUNCH_AGENTS_DIR="${CATHE_LAUNCH_AGENTS_DIR:-$HOME_DIR/Library/LaunchAgents}"
@@ -657,71 +661,15 @@ wait_for_ipc() {
 }
 
 install_rustdesk() {
-	local dmg="$WORK_DIR/$RUSTDESK_FILE" mnt="$WORK_DIR/rustdesk-mount" stage="$WORK_DIR/rustdesk-stage/RustDesk.app" src_app installed_ver expected_sha
-	mkdir -p "$mnt" "$(dirname "$stage")" || { record_fail "rustdesk" "无法创建临时目录"; return 1; }
-
-	installed_ver="$(rustdesk_installed_version || true)"
-	if [[ "$installed_ver" == "$RUSTDESK_VERSION" && -x "$RUSTDESK_APP/Contents/MacOS/rustdesk" ]]; then
-		info "RustDesk $RUSTDESK_VERSION 已安装，跳过 DMG 下载/复制。"
-		RUSTDESK_INSTALL_NOTE="已有 $RUSTDESK_VERSION，跳过复制"
-	else
-		if [[ -n "${CATHE_RUSTDESK_DMG:-}" ]]; then
-			cp "${CATHE_RUSTDESK_DMG}" "$dmg" || { record_fail "rustdesk" "无法读取本地 CATHE_RUSTDESK_DMG"; return 1; }
-			info "使用本地 RustDesk DMG：${CATHE_RUSTDESK_DMG}（仍会校验 SHA-256）"
-		else
-			info "下载官方 RustDesk $RUSTDESK_VERSION arm64 DMG（约 30 MB）…"
-			if ! curl -q -fL --connect-timeout 15 --max-time 300 --retry 2 --retry-delay 2 "$RUSTDESK_URL" -o "$dmg" 2>"$WORK_DIR/rustdesk-curl.err"; then
-				record_fail "rustdesk" "下载 RustDesk DMG 失败；未安装/替换应用"
-				return 1
-			fi
-		fi
-		if ! verify_sha256 "$dmg" "$RUSTDESK_SHA256" "RustDesk $RUSTDESK_VERSION DMG"; then
-			rm -f "$dmg"
-			record_fail "rustdesk" "RustDesk DMG 哈希校验失败；拒绝安装"
-			return 1
-		fi
-		MOUNT_DIR="$mnt"
-		if ! hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >"$WORK_DIR/hdiutil.out" 2>"$WORK_DIR/hdiutil.err"; then
-			record_fail "rustdesk" "挂载 RustDesk DMG 失败；未安装"
-			return 1
-		fi
-		MOUNTED=1
-		src_app="$mnt/RustDesk.app"
-		if [[ ! -d "$src_app" ]]; then
-			# DMG 布局偶有差异，兜底查找一层；只接受唯一 RustDesk.app。
-			src_app="$(find "$mnt" -maxdepth 2 -type d -name 'RustDesk.app' 2>/dev/null | head -n 1)"
-		fi
-		if [[ -z "$src_app" || ! -d "$src_app" ]]; then
-			record_fail "rustdesk" "DMG 内找不到 RustDesk.app；未安装"
-			return 1
-		fi
-		if ! ditto "$src_app" "$stage"; then
-			record_fail "rustdesk" "复制 RustDesk.app 到暂存目录失败；未安装"
-			return 1
-		fi
-		# 替换前尽量让正在运行的旧版退出；失败不阻塞（新版本会由 LaunchServices 重新拉起）。
-		osascript -e 'tell application "RustDesk" to quit' >/dev/null 2>&1 || true
-		mkdir -p "$(dirname "$RUSTDESK_APP")" 2>/dev/null || true
-		if ! sudo rm -rf "$RUSTDESK_APP" || ! sudo ditto "$stage" "$RUSTDESK_APP"; then
-			record_fail "rustdesk" "安装 RustDesk.app 到 $RUSTDESK_APP 失败"
-			return 1
-		fi
-		if ! sudo chown -R root:wheel "$RUSTDESK_APP" 2>/dev/null; then
-			# 部分管理员环境允许写 /Applications 但不允许 chown；不把 chown 失败当作安装失败。
-			warn "未能将 $RUSTDESK_APP 属主设为 root:wheel（不影响运行时可继续尝试启动）。"
-		fi
-		RUSTDESK_INSTALL_NOTE="已安装官方 $RUSTDESK_VERSION（DMG SHA-256 已校验）"
-	fi
-
-	# 尝试启动并等待 RustDesk IPC socket。
+	RUSTDESK_INSTALL_NOTE="保留已安装的 CATHE RustDesk，不下载或替换应用"
 	if ! open -a "$RUSTDESK_APP" >/dev/null 2>&1; then
 		open -b com.rustdesk.rustdesk >/dev/null 2>&1 || true
 	fi
 	if ! wait_for_ipc; then
-		record_fail "rustdesk" "$RUSTDESK_INSTALL_NOTE，但启动后未发现 IPC：$IPC_PATH（请确认已打开 RustDesk 并授予必要权限）"
+		record_fail "rustdesk" "$RUSTDESK_INSTALL_NOTE，但未发现 IPC：$IPC_PATH（请确认已打开 RustDesk 并授予必要权限）"
 		return 1
 	fi
-	record_pass "rustdesk" "$RUSTDESK_INSTALL_NOTE；已启动并检测到 IPC：$IPC_PATH"
+	record_pass "rustdesk" "$RUSTDESK_INSTALL_NOTE；已检测到 IPC：$IPC_PATH"
 	return 0
 }
 
@@ -1090,7 +1038,7 @@ section "5) 安装/更新 rent-agent.sh 与 reset-macos.sh"
 SCRIPTS_OK=0
 if install_agent_scripts; then SCRIPTS_OK=1; fi
 
-section "6) 安装官方 RustDesk $RUSTDESK_VERSION 并验证 IPC"
+section "6) 验证已安装的 CATHE RustDesk 和 IPC"
 RUSTDESK_OK=0
 if install_rustdesk; then RUSTDESK_OK=1; fi
 
