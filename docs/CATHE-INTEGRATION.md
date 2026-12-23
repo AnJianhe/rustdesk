@@ -11,8 +11,9 @@
 
 ## 修改记录
 
-- 2026-12-23：修复集成安装器可能将自身替换为官方 RustDesk 的问题；在报名之前核对应用内安装器资源，每次启动使用独立释放目录，打包前对应用作 ad-hoc 重签名和严格校验。源码提交与构建运行以 `AnJianhe/cathe-rustdesk-build` 的相应发布记录为准；此前 Terminal 未绑定变量报错的根因尚未确定。
+- 2026-12-23：修复集成安装器可能将自身替换为官方 RustDesk 的问题；在报名之前核对应用内安装器资源，每次启动使用独立释放目录，打包前对应用作 ad-hoc 重签名和严格校验。源码提交与构建运行以 `AnJianhe/cathe-rustdesk-build` 的相应发布记录为准；此前 Terminal 未绑定变量报错已在 Mac602 的真实 Bash 3.2 PTY 中定位为多字节标点被并入变量名，随后为所有同类展开加花括号并在 PTY 中复测进入预检。
 - 2026-12-23：关于页源码链接修正为实际公开构建仓库，第三方说明明确区分集成版与原独立安装器。具体版本需以发布记录标注的构建提交为准。
+- 2026-12-23：Mac602 的新 ARM64 CI 候选 DMG 通过 `codesign --verify --deep --strict`，可安装并显示主页 CATHE 卡片；按钮释放目录使用独立子目录，但真实 Terminal 暴露 Bash 3.2 相邻全角字节导致的变量名错误，证明该候选不能作为可交付安装包。
 - 2026-12-22：新增本文，记录来源和发布门槛。尚未修改上游 RustDesk 代码或制作集成二进制。
 - 2026-12-22：桌面设置关于页增加 CATHE 源码与 GNU AGPL-3.0 许可入口（`flutter/lib/desktop/pages/desktop_setting_page.dart`，PR #2 / commit `03ba94b8`）；保留上游版权、隐私和许可 UI。
 - 2026-12-22：`.github/workflows/flutter-tag.yml` 为 tag 构建显式授予 `contents: write`，解决 fork 默认只读令牌导致的可复用工作流启动失败（`fed3eacf`）。

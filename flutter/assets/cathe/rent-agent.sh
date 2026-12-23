@@ -307,14 +307,14 @@ setup_auth_config() {
 # 只读：不重置、不上报、不刷新验证码，也不打印完整协助 ID。
 run_uu_check() {
 	if [[ ! -x "$UUYC_CLI" ]]; then
-		echo "找不到可执行的 uuyc-cli：$UUYC_CLI（可用 UUYC_CLI=/实际/路径 指定）"
+		echo "找不到可执行的 uuyc-cli：${UUYC_CLI}（可用 UUYC_CLI=/实际/路径 指定）"
 		return 2
 	fi
 	local out rc assist
 	out="$("$UUYC_CLI" assist id --json 2>/dev/null)"
 	rc=$?
 	if [[ $rc -ne 0 ]]; then
-		echo "UU 未登录或 CLI 调用失败（exit $rc）：请在 Mac 上打开 UU 远程并登录"
+		echo "UU 未登录或 CLI 调用失败（exit ${rc}）：请在 Mac 上打开 UU 远程并登录"
 		return 1
 	fi
 	assist="$(json_field "$out" '.data.assistId')"
@@ -370,7 +370,7 @@ maybe_run_handover() {
 	args=(--reset-json "$tmp")
 	[[ "$handover_mode" == "apply" ]] && args=(--apply "${args[@]}")
 	[[ "${RESET_HANDOVER_NO_REBOOT:-0}" == "1" ]] && args+=(--no-reboot)
-	log "交付收尾：开始执行 handover-macos.sh（$handover_mode）"
+	log "交付收尾：开始执行 handover-macos.sh（${handover_mode}）"
 	if [[ -x "$HANDOVER_SCRIPT" ]]; then
 		out="$("$HANDOVER_SCRIPT" "${args[@]}" 2>/dev/null)"
 	else
