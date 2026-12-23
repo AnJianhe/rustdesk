@@ -6,6 +6,8 @@
 
 当前版本：**0.1.1**（build 20261223）。安装器在主流程开始前重新确认 `ONECLICK_VERSION`；与中文文本相邻的变量已使用显式花括号，避免 Bash 3.2 将多字节标点并入变量名。
 
+集成版现额外内嵌并安装 `handover-macos.sh`（`handover-2026-12-15`，SHA-256 `b408e783560cea69013ff5906ed85b02dbbed30d0bc4c6f2bfd4beb67603ff4e`）。它只是交付收尾工具：默认 dry-run，安装脚本不会自动开启自动登录或重启；只有运维在 `rent-agent.env`/环境中显式配置 `RESET_HANDOVER=1`、`RESET_AUTOLOGIN=1` 和 `RESET_TARGET_PASSWORD` 等开关后才可能执行。FileVault 开启或状态未知时不会写自动登录配置，也绝不自动关闭 FileVault；仍需人工验收 TCC 与自动登录是否生效。
+
 ## 入口与产物
 
 | 路径 | 用途 |

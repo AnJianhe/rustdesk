@@ -11,6 +11,7 @@
 
 ## 修改记录
 
+- 2026-12-23：随包加入已有 `handover-macos.sh`（`handover-2026-12-15`，SHA-256 `b408e783560cea69013ff5906ed85b02dbbed30d0bc4c6f2bfd4beb67603ff4e`），集成安装器把它与 `rent-agent.sh`、`reset-macos.sh` 一样校验后原子安装到 `~/.rent-agent/`，Flutter 入口同时释放并设置可执行位。默认仍是 dry-run，自动登录/重启必须由运维显式 opt-in；脚本不会自动关闭 FileVault。该变更已过本地检查，尚待重新打包及真机验收，当前已发布 DMG 对应旧提交 `6ed476f7`。
 - 2026-12-23：提交 `6ed476f7` 的 GitHub ARM64 构建运行 `51291293016` 成功；产物 DMG 31,720,539 bytes，SHA-256 `6425ef7f4a59995e86074b746ae535080ed83c0f45e46371f32918d1bf711cd0`，为 ad-hoc 签名预发布（无 Developer ID、未公证）。Mac602 实际安装并启动该产物后显示 CATHE 入口；点击后 Terminal 显示安装器标题、读取硬件身份并停在 SN 确认 `[y/N]`，不再出现变量名错误。未确认 SN、未输入装机码、未报名、未修改订单或管理员密码。公开下载路径已由故障旧包切换到此 CI 产物，完整下载哈希一致。
 - 2026-12-23：同一源码 `6ed476f7` 也在 Mac602（macOS 27.3、Xcode 27.3、Flutter 3.44.9、Rust 1.81.0）本机构建成功并复测入口通过。为兼容 Xcode 27.3 的最低部署版本限制，该次本机构建临时把 Pods targets 的 `MACOSX_DEPLOYMENT_TARGET` 提升到 12.3；这项环境侧调整不包含在已发布的 CI 产物中。本地完整 RustDesk/Flutter 构建、ad-hoc `codesign --verify --deep --strict` 与安装后的预检均通过。本次测试应用与临时挂载已卸载清理，Mac602 的构建工具链保留。
 - 2026-12-23：修复集成安装器可能将自身替换为官方 RustDesk 的问题；在报名之前核对应用内安装器资源，每次启动使用独立释放目录，打包前对应用作 ad-hoc 重签名和严格校验。源码提交与构建运行以 `AnJianhe/cathe-rustdesk-build` 的相应发布记录为准；此前 Terminal 未绑定变量报错已在 Mac602 的真实 Bash 3.2 PTY 中定位为多字节标点被并入变量名，随后为所有同类展开加花括号并在 PTY 中复测进入预检。
