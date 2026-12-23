@@ -523,7 +523,7 @@ run_data_step() {
 # ---------- 2. 关闭所有前台应用 ----------
 build_exclusions() {
 	EXCLUDED_APPS=(
-		Finder Dock SystemUIServer loginwindow ControlCenter NotificationCenter
+		Finder Dock SystemUIServer loginwindow ControlCenter NotificationCenter RustDesk
 		WindowServer Spotlight "System Events" bash zsh sh sudo osascript
 		rent-agent.sh reset-macos.sh handover-macos.sh
 	)

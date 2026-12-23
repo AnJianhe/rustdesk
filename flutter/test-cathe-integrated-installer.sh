@@ -60,3 +60,22 @@ grep -Fqx 'RESET_TARGET_USER=rent' "$HOME_DIR/.rent-agent/rent-agent.env"
 grep -Fqx 'RESET_TARGET_PASSWORD=tenant-test-password' "$HOME_DIR/.rent-agent/rent-agent.env"
 grep -Fq 'cathe-rentagent-handover' "$base/provision-cathe.command"
 echo 'integrated installer tests passed'
+# RustDesk login agent is a one-shot open, validated and loaded without replacing the app.
+WORK_DIR="$tmp/work"
+LAUNCH_AGENTS_DIR="$tmp/LaunchAgents"
+CURRENT_UID=501
+mkdir -p "$WORK_DIR" "$LAUNCH_AGENTS_DIR"
+plutil() { return 0; }
+launchctl() { echo "$*" >> "$tmp/launchctl.calls"; return 0; }
+install_rustdesk_login_agent
+startup="$LAUNCH_AGENTS_DIR/com.cathe.rustdesk.login.plist"
+grep -Fq '<string>com.cathe.rustdesk.login</string>' "$startup"
+grep -Fq '<string>/usr/bin/open</string><string>-g</string>' "$startup"
+grep -Fq "<string>$RUSTDESK_APP</string>" "$startup"
+grep -Fq 'bootstrap gui/501' "$tmp/launchctl.calls"
+sed '/^# ---------- 主流程 ----------/,$d' "$base/handover-macos.sh" > "$tmp/handover-functions.sh"
+source "$tmp/handover-functions.sh"
+build_exclusions
+is_excluded_app RustDesk || { echo 'handover must preserve RustDesk' >&2; exit 1; }
+EMITTED=1
+echo 'startup and handover tests passed'

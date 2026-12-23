@@ -33,7 +33,7 @@ RESET_VERSION="reset-2026-12-22-containers"
 RENT_AGENT_SHA256="82cdc4d436ab8295125c004ee1b5360030ed8650659c6a28a41bbe6c23ce81e5"
 RESET_SHA256="9f8b45ebd3e33cbc47552f0b388fc8adeacdaf2a74c6fc5c7a0cdb43874839fc"
 HANDOVER_VERSION="handover-2026-12-15"
-HANDOVER_SHA256="b408e783560cea69013ff5906ed85b02dbbed30d0bc4c6f2bfd4beb67603ff4e"
+HANDOVER_SHA256="98e738310ffa58cc9a2efb7577709466a72711f622a6998939a964513d238dcd"
 HELPER_SHA256="7c1adda01e72b607b36466a8c35efd7d06bdd2d0200fb428fce5b6dc52be4c80"
 JQ_SHA256="0bbe619e663e0de2c550be2fe0d240d076799d6f8a652b70fa04aea8a8362e8a"
 
@@ -690,13 +690,12 @@ install_handover_script() {
 	local rent_dir="$HOME_DIR/.rent-agent" hf src_label embedded_hf mode hash
 	hf="$WORK_DIR/handover-macos.download.sh"
 	rm -f "$hf"
-	if [[ "$OFFLINE" == "1" ]]; then
-		if ! embedded_hf="$(find_embedded_file handover-macos.sh)"; then
-			record_fail "handover_script" "离线模式找不到内嵌 handover-macos.sh"
-			return 1
-		fi
+	if embedded_hf="$(find_embedded_file handover-macos.sh)"; then
 		cp "$embedded_hf" "$hf" || { record_fail "handover_script" "无法读取内嵌 handover-macos.sh"; return 1; }
 		src_label="内嵌副本"
+	elif [[ "$OFFLINE" == "1" ]]; then
+		record_fail "handover_script" "离线模式找不到内嵌 handover-macos.sh"
+		return 1
 	else
 		src_label="在线下载"
 		if ! curl -q -fsSL --connect-timeout 10 --max-time 60 --retry 2 --retry-delay 2 "$AGENT_BASE/handover-macos.sh" -o "$hf" 2>"$WORK_DIR/handover-curl.err"; then
@@ -791,6 +790,33 @@ install_rustdesk() {
 	fi
 	record_pass "rustdesk" "${RUSTDESK_INSTALL_NOTE}；已检测到 IPC：$IPC_PATH"
 	return 0
+}
+
+# 登录后启动现有整合应用；不覆盖 RustDesk 自带的系统服务。
+install_rustdesk_login_agent() {
+	local target="$LAUNCH_AGENTS_DIR/com.cathe.rustdesk.login.plist" rendered="$WORK_DIR/com.cathe.rustdesk.login.plist" app_xml
+	app_xml="$(xml_escape "$RUSTDESK_APP")"
+	cat > "$rendered" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>com.cathe.rustdesk.login</string>
+<key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-g</string><string>$app_xml</string></array>
+<key>RunAtLoad</key><true/>
+<key>LimitLoadToSessionType</key><string>Aqua</string>
+</dict></plist>
+EOF
+	if ! plutil -lint "$rendered" >/dev/null 2>&1 || ! atomic_install "$rendered" "$target" 0644; then
+		record_fail "rustdesk_autostart" "无法校验或安装 RustDesk 登录启动项；请人工检查，未重启"
+		return 1
+	fi
+	launchctl bootout "gui/$CURRENT_UID" "$target" >/dev/null 2>&1 || true
+	launchctl enable "gui/$CURRENT_UID/com.cathe.rustdesk.login" >/dev/null 2>&1 || true
+	if ! launchctl bootstrap "gui/$CURRENT_UID" "$target" >/dev/null 2>&1 || ! launchctl print "gui/$CURRENT_UID/com.cathe.rustdesk.login" >/dev/null 2>&1; then
+		record_fail "rustdesk_autostart" "登录启动项未能加载；请人工检查，未重启"
+		return 1
+	fi
+	record_pass "rustdesk_autostart" "已注册用户登录启动项；重启后的实际连接仍需验证"
 }
 
 # ---------- root helper ----------
@@ -1163,6 +1189,7 @@ if install_handover_script; then HANDOVER_OK=1; fi
 section "6) 验证已安装的 CATHE RustDesk 和 IPC"
 RUSTDESK_OK=0
 if install_rustdesk; then RUSTDESK_OK=1; fi
+if [[ "$RUSTDESK_OK" == "1" ]]; then install_rustdesk_login_agent || true; fi
 
 section "7) 安装 root helper 并自检"
 HELPER_OK=0
