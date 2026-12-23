@@ -2669,7 +2669,7 @@ class _AboutState extends State<_About> {
               ),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://github.com/AnJianhe/rustdesk/tree/cathe-base-1.5.5');
+                    launchUrlString('https://github.com/AnJianhe/cathe-rustdesk-build');
                   },
                   child: const Text(
                     'CATHE source code / 源代码',

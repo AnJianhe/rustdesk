@@ -1,5 +1,7 @@
 # 随包二进制（仅 macOS arm64）
 
+> 本文件的独立安装器说明保留为来源记录。CATHE RustDesk 集成版本身包含 RustDesk，源码及对应构建记录见 <https://github.com/AnJianhe/cathe-rustdesk-build>；集成安装器不会下载或覆盖为官方 RustDesk。
+
 这些文件随 `CATHE 一键装机.app` 内嵌；`build-oneclick-app.sh` 和 `provision-cathe.sh` 都会按固定 SHA-256 校验。请勿手工替换而不更新构建器/安装器里的 pin。
 
 | 文件 | 版本 / 来源 | 大小 | SHA-256 |
