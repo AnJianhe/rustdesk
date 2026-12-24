@@ -81,9 +81,10 @@ RESET_HANDOVER_NO_REBOOT="${RESET_HANDOVER_NO_REBOOT:-0}"
 # 代理版本：5.0 = 交付前客户隔离重置 + 到期/退租/退款后换新 UU 验证码；
 #           以后按 5.1、5.2 小版本递增，不再跳到 6、7；4 = 只有交付前隔离重置；3 = 更早
 #           5.2 = 设备 token 不进 curl argv（0600 -K 配置），心跳响应不再写日志
-AGENT_VERSION="5.4"
+#           5.6.1 = 重置时保留 UU Remote / RustDesk 的配置、登录态及共享数据
+AGENT_VERSION="5.6.1"
 # 仅当 reset-macos.sh 没输出 scriptVersion 时兜底；必须与 reset-macos.sh 的 RESET_VERSION 一致。
-RESET_SCRIPT_VERSION="reset-2026-12-22-containers"
+RESET_SCRIPT_VERSION="reset-2026-12-24-protect-remote"
 # 自动更新：每次真实心跳前拉取同目录的两个脚本；只接受版本号更高且 bash -n 通过的脚本。
 RENT_AGENT_AUTO_UPDATE="${RENT_AGENT_AUTO_UPDATE:-1}"
 RENT_AGENT_UPDATE_BASE="${RENT_AGENT_UPDATE_BASE:-https://mycathe.cn/rent/agent}"
