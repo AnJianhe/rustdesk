@@ -34,8 +34,8 @@ CATHE 一键装机.app/
     Resources/
       provision-cathe.sh
       provision-cathe.command             # 同一安装器的 .command 副本（Finder 拉起 Terminal 用）
-      rent-agent.sh                     # v5.4
-      reset-macos.sh                    # reset-2026-12-22-containers
+      rent-agent.sh                     # v5.6.1
+      reset-macos.sh                    # reset-2026-12-24-protect-remote
       com.cathe.rentagent.plist
       rustdesk-password-helper
       jq-macos-arm64
@@ -102,12 +102,12 @@ open "CATHE 一键装机.app"
    RENT_API_BASE=https://mycathe.cn
    RUSTDESK_ADMIN_HELPER=/usr/local/libexec/cathe-rustdesk-password
    ```
-   不写 `REMOTE_PROVIDER=uu`（也不写其他 `REMOTE_PROVIDER`；v5.4 默认 rustdesk）。不复制 mac601 token；不读取/回传管理员密码密文。
-7. **agent/reset 脚本**：默认从 `https://mycathe.cn/rent/agent/{rent-agent.sh,reset-macos.sh}` 下载到临时目录，核对 `AGENT_VERSION="5.4"` / `RESET_VERSION="reset-2026-12-22-containers"` / 固定 SHA-256 / `bash -n`，再原子替换 `~/.rent-agent/` 下 0700 文件。失败不替换现有脚本。`--offline` 使用 App 内嵌、同样哈希校验的副本。
+   不写 `REMOTE_PROVIDER=uu`（也不写其他 `REMOTE_PROVIDER`；v5.6.1 默认 rustdesk）。不复制 mac601 token；不读取/回传管理员密码密文。
+7. **agent/reset 脚本**：默认从 `https://mycathe.cn/rent/agent/{rent-agent.sh,reset-macos.sh}` 下载到临时目录，核对 `AGENT_VERSION="5.6.1"` / `RESET_VERSION="reset-2026-12-24-protect-remote"` / 固定 SHA-256 / `bash -n`，再原子替换 `~/.rent-agent/` 下 0700 文件。失败不替换现有脚本。`--offline` 使用 App 内嵌、同样哈希校验的副本。
 8. **RustDesk**：官方 1.5.5 arm64 DMG（`https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-aarch64.dmg`）SHA-256 `9ba7e31579d205f8e45aa2701f476f0bd42800f816a98167adec51202c98eb0a`；挂载→复制→安装到 `/Applications/RustDesk.app`→启动→等待 `/tmp/RustDesk-$(id -u)/ipc`（1.5.5 的实际 Unix socket；`CATHE_IPC_PATH` 可覆盖；测试模式允许普通文件）。若已是 1.5.5 则跳过下载/复制，仍检查 IPC。支持 `CATHE_RUSTDESK_DMG` 本地文件但同样验哈希。
 9. **root helper**：从内嵌资源读 `rustdesk-password-helper`，校验 SHA-256 `7c1adda01e72b607b36466a8c35efd7d06bdd2d0200fb428fce5b6dc52be4c80`；`sudo install` 到 `/usr/local/libexec/cathe-rustdesk-password`，root:wheel 4755，原子替换；非测试模式校验 `root:wheel:-rwsr-xr-x`。随后以普通用户生成 12 位小写 hex 随机密码（`openssl rand -hex 6`）经 stdin pipe 给 helper，要求 stdout **恰好** `Done!`（最多重试 3 次；不记录密码/输出正文）。helper 实测属主/行为仍需真机确认。
 10. **UU Remote**：只读检测（见下），不安装、不登录、不抓密钥。
-11. **LaunchAgent**：渲染内嵌 `com.cathe.rentagent.plist`（label 固定 `com.cathe.rentagent`，`ProgramArguments=/bin/bash <HOME>/.rent-agent/rent-agent.sh`，`WorkingDirectory/StandardOutPath` 为 `<HOME>/.rent-agent`，`StartInterval=300`/`RunAtLoad=true`），PATH 注入 `<HOME>/.rent-agent/bin`；写入 `~/.rent-agent/com.cathe.rentagent.plist` 和 `~/Library/LaunchAgents/com.cathe.rentagent.plist`；`launchctl bootout`→`enable`→`bootstrap`→`kickstart -k`→`print` 核验。**不执行 shutdown/reboot**。安装器自身不调用 reset/交付/换码；但 launchd 的 RunAtLoad 会启动 v5.4 正常心跳，若服务端该设备恰好有待办，代理自身行为不在安装器控制内（新报名设备为 `pending_deployment`）。
+11. **LaunchAgent**：渲染内嵌 `com.cathe.rentagent.plist`（label 固定 `com.cathe.rentagent`，`ProgramArguments=/bin/bash <HOME>/.rent-agent/rent-agent.sh`，`WorkingDirectory/StandardOutPath` 为 `<HOME>/.rent-agent`，`StartInterval=300`/`RunAtLoad=true`），PATH 注入 `<HOME>/.rent-agent/bin`；写入 `~/.rent-agent/com.cathe.rentagent.plist` 和 `~/Library/LaunchAgents/com.cathe.rentagent.plist`；`launchctl bootout`→`enable`→`bootstrap`→`kickstart -k`→`print` 核验。**不执行 shutdown/reboot**。安装器自身不调用 reset/交付/换码；但 launchd 的 RunAtLoad 会启动 v5.6.1 正常心跳，若服务端该设备恰好有待办，代理自身行为不在安装器控制内（新报名设备为 `pending_deployment`）。
 12. **结果汇总**：逐项列出 `passed` / `manual_required` / `FAILED`；必需自动步骤失败则退出码 2；报名失败退出码 4；预检/中止退出码 3。`manual_required` 不计为自动完成，但不会阻止其他步骤继续执行。
 
 ## manual_required 的真实边界（不伪装完成）
@@ -175,7 +175,7 @@ python -m py_compile scripts/rent-agent/oneclick-zip.py
 8. **UU/TCC/管理员密码均为人工步骤**；安装器不会绕过验证码/2FA，也不把人工步骤标成 passed。UU 的登录态检测依赖 UU app 已启动/local IPC；CLI 失败可能是服务未就绪，不等同于一定未登录。
 9. **TCC 探测可能不准确**：无 FDA 时 TCC.db 不可读是预期情况；`ls` 可读只是线索，不是授权证明。
 10. **管理员改密**：`--new-machine` 只对交互终端；`sysadminctl` 的实际提示/是否要求当前密码、FileVault/secure token 行为未在真机验证。不要对生产/在租机器使用 `--new-machine`；若失败，按系统设置人工处理。密码 `123456` 是需求指定弱口令，建议装机后尽快修改并限制管理员读取接口。
-11. **LaunchAgent 启动即心跳**：安装器只重载服务，不重启机器；v5.4 自更新可能在后续心跳中替换脚本。若服务端存在该设备待办（交付/换码），正常代理可能执行其既定行为；这与安装器主动调用无关，但真机应先确认设备无待办。
+11. **LaunchAgent 启动即心跳**：安装器只重载服务，不重启机器；v5.6.1 自更新可能在后续心跳中替换脚本。若服务端存在该设备待办（交付/换码），正常代理可能执行其既定行为；这与安装器主动调用无关，但真机应先确认设备无待办。
 12. **RustDesk 替换**：已有旧版会先退出并整体替换 `/Applications/RustDesk.app`；若旧版正在被远控，连接会短暂中断。`sudo chown` 失败只 warn，不阻断。DMG 安装/启动/权限（屏幕录制/辅助功能）仍需真机确认。
 13. **helper 二进制来源**：取自工作区旧 `CATHE-RENTAL-OneClick-arm64.zip` 的内嵌资源（固定哈希），不是现场从源码重新编译；如需最高保证，可在 Mac 上从 `rustdesk-password-helper.c` 复建并对照/更新 pin。
 14. **单 zip 可在 Windows 结构生成，但完整真机验收未完成**；不得把本 PR 描述成「已上线/已验收」。未合并、未部署、未写生产订单/设备。
