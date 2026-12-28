@@ -28,10 +28,10 @@ RUSTDESK_VERSION="1.5.5"
 RUSTDESK_FILE="rustdesk-1.5.5-aarch64.dmg"
 RUSTDESK_URL="https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-aarch64.dmg"
 RUSTDESK_SHA256="9ba7e31579d205f8e45aa2701f476f0bd42800f816a98167adec51202c98eb0a"
-RENT_AGENT_VERSION="5.6.1"
-RESET_VERSION="reset-2026-12-24-protect-remote"
-RENT_AGENT_SHA256="8d51c4953ecbd0216f6931295f9f39a552b7df6a5b9e27a2cb6d3d5d582eaa94"
-RESET_SHA256="bae54e7429b0decf86ededcd92b17701f6ab8283c439ca64851af1d23f29ac2a"
+RENT_AGENT_VERSION="5.6.2"
+RESET_VERSION="reset-2026-12-24-preserveremote"
+RENT_AGENT_SHA256="724172e610a2f96c41bce30816e0f086da39827a8050b148e27a94d7e1b8ff12"
+RESET_SHA256="730e8d96ee6698266487e35f9a7b2a720cc2c5f08f115061af58e8cf2a64036e"
 HANDOVER_VERSION="handover-2026-12-15"
 HANDOVER_SHA256="98e738310ffa58cc9a2efb7577709466a72711f622a6998939a964513d238dcd"
 HELPER_SHA256="7c1adda01e72b607b36466a8c35efd7d06bdd2d0200fb428fce5b6dc52be4c80"
@@ -81,7 +81,7 @@ CATHE 一键装机（macOS arm64，MVP 0.1.1）
 选项：
   -y, --yes         跳过硬件序列号确认（装机码仍需隐藏输入或 CATHE_ENROLL_CODE）
       --offline     跳过从 mycathe.cn 下载 agent/reset 脚本，改用 App 内嵌、同样按
-                    固定 SHA-256 校验的 v5.6.1 / reset-2026-12-24-protect-remote 副本
+                    固定 SHA-256 校验的 v5.6.2 / reset-2026-12-24-preserveremote 副本
       --new-machine 允许交互调用 macOS 官方 sysadminctl（-newPassword -）设置当前
                     管理员账号初始密码；脚本不读取/记录该密码，未自动核验，默认不调用
   -h, --help        显示本帮助
